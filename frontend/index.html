@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume AI Analyzer — Built by Karthik S</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --accent: #7c6bff;
+    --accent2: #4fffb0;
+    --accent3: #ff6b6b;
+    --text: #f0eeff;
+    --muted: #8888aa;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,107,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,107,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orb */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 600px;
+    background: radial-gradient(ellipse, rgba(124,107,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 40px;
+    text-align: center;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(124,107,255,0.12);
+    border: 0.5px solid rgba(124,107,255,0.3);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #a89fff;
+    letter-spacing: 0.08em;
+    margin-bottom: 20px;
+  }
+
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #f0eeff 30%, #7c6bff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Main form card */
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border);
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    resize: vertical;
+    min-height: 160px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  textarea:focus { border-color: rgba(124,107,255,0.5); }
+  textarea::placeholder { color: #44445a; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* Analyze button */
+  .btn-analyze {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #7c6bff, #5a4bdd);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-analyze:hover { transform: translateY(-1px); box-shadow: 0 8px 32px rgba(124,107,255,0.35); }
+  .btn-analyze:active { transform: scale(0.99); }
+  .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-text { display: inline-flex; align-items: center; gap: 8px; }
+
+  /* Loading */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results */
+  #results { display: none; }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .result-title {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  /* Score ring */
+  .score-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .score-ring {
+    position: relative;
+    width: 80px; height: 80px;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-ring circle {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+
+  .score-ring .track { stroke: var(--surface2); }
+  .score-ring .fill {
+    stroke: var(--accent2);
+    stroke-dasharray: 220;
+    stroke-dashoffset: 220;
+    transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .score-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-val {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent2);
+  }
+
+  .score-label { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; }
+
+  .exp-badge {
+    background: rgba(124,107,255,0.15);
+    border: 0.5px solid rgba(124,107,255,0.3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #a89fff;
+  }
+
+  /* Summary */
+  .summary-box {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #ccc8ee;
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+
+  /* Keyword chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  .chip {
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .chip-green {
+    background: rgba(79,255,176,0.1);
+    border: 0.5px solid rgba(79,255,176,0.25);
+    color: #4fffb0;
+  }
+
+  .chip-red {
+    background: rgba(255,107,107,0.1);
+    border: 0.5px solid rgba(255,107,107,0.25);
+    color: #ff9b9b;
+  }
+
+  /* Improvements list */
+  .improve-list { list-style: none; margin-top: 10px; }
+
+  .improve-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+    color: #ccc8ee;
+    line-height: 1.6;
+  }
+
+  .improve-list li:last-child { border-bottom: none; }
+
+  .improve-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(124,107,255,0.12);
+    border-radius: 4px;
+    padding: 2px 7px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Rewritten summary */
+  .rewrite-box {
+    background: linear-gradient(135deg, rgba(79,255,176,0.05), rgba(124,107,255,0.05));
+    border: 0.5px solid rgba(79,255,176,0.2);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 13px;
+    color: #ccc8ee;
+    line-height: 1.8;
+    margin-top: 10px;
+    font-family: var(--mono);
+    position: relative;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: rgba(255,255,255,0.06);
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--mono);
+  }
+
+  .copy-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,107,107,0.08);
+    border: 0.5px solid rgba(255,107,107,0.25);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #ff9b9b;
+    display: none;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 40px 0 32px;
+    font-size: 12px;
+    color: #44445a;
+    font-family: var(--mono);
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Animate in */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in { animation: fadeUp 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">
+      <span class="badge-dot"></span>
+      Powered by GPT-4 · Built by Karthik S
+    </div>
+    <h1>Resume AI Analyzer</h1>
+    <p class="subtitle">Paste your resume and a job description. Get an instant AI fit score, missing keywords, and a rewritten summary — in seconds.</p>
+  </header>
+
+  <!-- Input Section -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">01 — Your resume</div>
+      <textarea id="resumeText" placeholder="Paste your resume text here...
+
+Full Stack Java Developer with 6 years of experience...
+TCS | Verizon | Spring Boot | React | AWS..."></textarea>
+    </div>
+    <div class="card">
+      <div class="card-label">02 — Job description</div>
+      <textarea id="jobDesc" placeholder="Paste the job description here...
+
+We are looking for a Senior Java Developer...
+Requirements: Spring Boot, Microservices, AWS..."></textarea>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+    <span class="btn-text">
+      <span class="spinner" id="spinner"></span>
+      <span id="btnLabel">Analyze My Resume</span>
+    </span>
+  </button>
+
+  <!-- Results Section -->
+  <div id="results">
+    <br>
+    <div class="card fade-in">
+
+      <div class="result-header">
+        <div>
+          <div class="card-label" style="margin-bottom:6px;">03 — Analysis results</div>
+          <div class="result-title">AI Fit Report</div>
+        </div>
+        <div class="score-wrap">
+          <div>
+            <div class="score-ring">
+              <svg viewBox="0 0 80 80" width="80" height="80">
+                <circle class="track" cx="40" cy="40" r="35"/>
+                <circle class="fill" id="scoreRing" cx="40" cy="40" r="35"/>
+              </svg>
+              <div class="score-num">
+                <span class="score-val" id="scoreVal">0</span>
+                <span class="score-label">FIT</span>
+              </div>
+            </div>
+          </div>
+          <span class="exp-badge" id="expBadge">—</span>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="card-label">Summary</div>
+      <div class="summary-box" id="summaryBox"></div>
+
+      <!-- Keywords -->
+      <div class="grid-2" style="gap:16px; margin-bottom:20px;">
+        <div>
+          <div class="card-label">Matched keywords</div>
+          <div class="chips" id="matchedChips"></div>
+        </div>
+        <div>
+          <div class="card-label">Missing keywords</div>
+          <div class="chips" id="missingChips"></div>
+        </div>
+      </div>
+
+      <!-- Improvements -->
+      <div class="card-label">Actionable improvements</div>
+      <ul class="improve-list" id="improveList"></ul>
+
+      <!-- Rewritten Summary -->
+      <br>
+      <div class="card-label">AI-rewritten professional summary</div>
+      <div class="rewrite-box" id="rewriteBox">
+        <button class="copy-btn" onclick="copySummary()">Copy</button>
+        <span id="rewriteText"></span>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    <p>Built with Java · Spring Boot · OpenAI GPT ·
+      <a href="https://github.com/karthik18183" target="_blank">github.com/karthik18183</a> ·
+      <a href="https://linkedin.com/in/karthik-s-33a94918b" target="_blank">LinkedIn</a>
+    </p>
+  </footer>
+</div>
+
+<script>
+const API_URL = 'http://localhost:8080/api/analyze';
+
+async function analyze() {
+  const resume = document.getElementById('resumeText').value.trim();
+  const job = document.getElementById('jobDesc').value.trim();
+  const errorBox = document.getElementById('errorBox');
+  const results = document.getElementById('results');
+
+  errorBox.style.display = 'none';
+  results.style.display = 'none';
+
+  if (!resume || !job) {
+    errorBox.textContent = 'Please paste both your resume and the job description.';
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resumeText: resume, jobDescription: job })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Server error');
+    }
+
+    const data = await res.json();
+    renderResults(data);
+  } catch (e) {
+    errorBox.textContent = 'Error: ' + e.message + '. Make sure the backend is running on localhost:8080.';
+    errorBox.style.display = 'block';
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderResults(data) {
+  // Score ring animation
+  const circumference = 2 * Math.PI * 35;
+  const score = Math.min(100, Math.max(0, data.fitScore || 0));
+  const offset = circumference - (score / 100) * circumference;
+
+  document.getElementById('scoreVal').textContent = score;
+  document.getElementById('expBadge').textContent = data.experienceLevel || '—';
+
+  setTimeout(() => {
+    const ring = document.getElementById('scoreRing');
+    ring.style.strokeDasharray = circumference;
+    ring.style.strokeDashoffset = offset;
+    if (score >= 70) ring.style.stroke = '#4fffb0';
+    else if (score >= 40) ring.style.stroke = '#ffb347';
+    else ring.style.stroke = '#ff6b6b';
+  }, 100);
+
+  // Animate score count up
+  animateCount('scoreVal', 0, score, 1000);
+
+  // Summary
+  document.getElementById('summaryBox').textContent = data.summary || '';
+
+  // Keywords
+  const matchedEl = document.getElementById('matchedChips');
+  const missingEl = document.getElementById('missingChips');
+  matchedEl.innerHTML = '';
+  missingEl.innerHTML = '';
+
+  (data.matchedKeywords || []).forEach(k => {
+    const chip = document.createElement('span');
+    chip.className = 'chip chip-green';
+    chip.textContent = k;
+    matchedEl.appendChild(chip);
+  });
+
+  (data.missingKeywords || []).forEach(k => {
+    const chip = document.createElement('span');
+    chip.className = 'chip chip-red';
+    chip.textContent = k;
+    missingEl.appendChild(chip);
+  });
+
+  // Improvements
+  const list = document.getElementById('improveList');
+  list.innerHTML = '';
+  (data.improvements || []).forEach((item, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="improve-num">0${i+1}</span><span>${item}</span>`;
+    list.appendChild(li);
+  });
+
+  // Rewritten summary
+  document.getElementById('rewriteText').textContent = data.rewrittenSummary || '';
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function animateCount(id, from, to, duration) {
+  const el = document.getElementById(id);
+  const start = performance.now();
+  const update = (now) => {
+    const t = Math.min((now - start) / duration, 1);
+    el.textContent = Math.round(from + (to - from) * easeOut(t));
+    if (t < 1) requestAnimationFrame(update);
+  };
+  requestAnimationFrame(update);
+}
+
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+function setLoading(loading) {
+  const btn = document.getElementById('analyzeBtn');
+  const spinner = document.getElementById('spinner');
+  const label = document.getElementById('btnLabel');
+  btn.disabled = loading;
+  spinner.style.display = loading ? 'block' : 'none';
+  label.textContent = loading ? 'Analyzing...' : 'Analyze My Resume';
+}
+
+function copySummary() {
+  const text = document.getElementById('rewriteText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+
+// Allow Ctrl+Enter to submit
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyze();
+});
+</script>
+</body>
+</html>
